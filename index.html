@@ -323,6 +323,32 @@
   }
   body[data-skin="ribbon"] .lid span { display: none; }
   body[data-skin="ribbon"] .levelcard.current, body[data-skin="ribbon"] .skincard.current { border-color: var(--accent); }
+  /* ---------- 스킨: 동물 친구들 ---------- */
+  body[data-skin="animal"] {
+    --bg: #f6fbf4; --ink: #3d3a33; --muted: #9aa58f; --card-shadow: #dfead6;
+    --accent: #ff9b54; --accent-dark: #e07a32; --ok: #34a96f;
+    --choice: #fff0dc; --choice-sh: #f1c995; --boxicon: '🐾';
+    background-color: var(--bg);
+    background-image: radial-gradient(circle, #e3f1da 4px, transparent 4.5px), radial-gradient(circle, #fde7d2 3px, transparent 3.5px);
+    background-size: 46px 46px, 46px 46px; background-position: 0 0, 23px 23px;
+  }
+  body[data-skin="animal"] .slot { border-radius: 40%; }
+  body[data-skin="animal"] .lid { background-color: #c6a27e; }
+  .charface { position: relative; height: 100%; display: grid; place-items: center; }
+  .charface .ch { font-size: calc(var(--slot) * .9); line-height: 1; }
+  .charface .cacc { position: absolute; top: -12%; left: calc(50% + var(--slot) * .18); font-size: calc(var(--slot) * .38); transform: rotate(14deg); }
+  .box.awake .charface { animation: hop .6s ease 2; }
+  .mini .charface .ch { font-size: 34px; }
+  .mini .charface .cacc { font-size: 16px; left: calc(50% + 6px); top: -6px; }
+  .mini .face:has(.charface) { height: 44px; }
+  .dex { background: var(--card); border-radius: 18px; padding: 10px; box-shadow: 0 3px 0 var(--card-shadow); }
+  .dex-title { font-size: 20px; margin-bottom: 6px; }
+  .dex-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .dex-item { display: flex; flex-direction: column; align-items: center; font-size: 15px; }
+  .dex-item .dex-e { font-size: 30px; line-height: 1.2; }
+  .dex-item small { color: var(--muted); }
+  .dex-item.unknown { opacity: .45; }
+  @keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-10px) scale(1.08); } }
   .sheet-sub { font-size: 20px; color: var(--muted); margin: 16px 0 8px; }
   #skinList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .skincard {
@@ -463,7 +489,7 @@
           <div class="slots" id="slots"></div>
           <div class="lid"><span>🎀</span></div>
         </div>
-        <div class="face">
+        <div class="face" id="boxFace">
           <div class="eye l"></div><div class="eye r"></div>
           <div class="cheek l"></div><div class="cheek r"></div>
           <div class="mouth"></div>
@@ -537,6 +563,26 @@
       names: ['리리', '모모', '코코', '루루', '미미', '쪼꼬', '젤리', '하니', '나나', '별사탕', '솜사탕', '봄이', '마루', '초롱이', '보미'],
     },
   };
+  SKINS.animal = {
+    name: '동물 친구들', title: '동물 친구들', long: '', icon: '🐾', box: '상자', item: '간식',
+    items: SKINS.ribbon.items,
+    colors: ['#ffe3c8', '#d9f2e4', '#dcecff', '#fff3c4', '#f1e1ff', '#ffdfe6', '#d6f3f1'],
+    names: [],
+    // 이 게임만의 오리지널 친구들
+    chars: [
+      { id: 'tori',   e: '🐿️', acc: '🌰', name: '토리',   line: '반짝이는 도토리를 모으는 게 제일 좋아!' },
+      { id: 'yeoreum', e: '🦊', acc: '🌈', name: '여름이', line: '수줍지만… 나랑 같이 놀아줄래?' },
+      { id: 'kokkok', e: '🦔', acc: '⭐', name: '콕콕이', line: '내 가시는 별사탕이야! 콕콕!' },
+      { id: 'long',   e: '🐹', acc: '🍩', name: '롱이',   line: '볼에 간식을 가득 넣었지롱!' },
+      { id: 'mungge', e: '🐋', acc: '☁️', name: '뭉게',   line: '하암~ 구름 위에서 낮잠 잤어.' },
+      { id: 'uyu',    e: '🐮', acc: '🍓', name: '우유',   line: '딸기우유 노래 불러 줄게~ 랄라!' },
+      { id: 'dalkong', e: '🦦', acc: '🐚', name: '달콩',   line: '예쁜 조개껍데기 보여 줄까?' },
+      { id: 'kkubeok', e: '🐨', acc: '🌿', name: '꾸벅',   line: '어디서든 꾸벅꾸벅… 앗, 깼다!' },
+    ],
+  };
+  const faceHTML = f => f && f.ch
+    ? `<div class="charface"><span class="ch">${f.ch}</span><span class="cacc">${f.acc || ''}</span></div>`
+    : `<div class="eye l"></div><div class="eye r"></div><div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div>`;
   let skinId = 'fruit';
   try { const v = JSON.parse(localStorage.getItem('fruitbox-skin')); if (v && v in SKINS) skinId = v; } catch (e) {}
   let SKIN = SKINS[skinId];
@@ -653,7 +699,8 @@
     let fb; do { fb = pickOne(SKIN.items); } while (fb === fa);
     let color; do { color = pickOne(SKIN.colors); } while (color === S.color);
 
-    S = { id: ++problemId, a, b, fa, fb, color, level, step: 'pick', first: null, need: 0, left: 0,
+    const ch = SKIN.chars ? pickOne(SKIN.chars) : null;
+    S = { id: ++problemId, char: ch, a, b, fa, fb, color, level, step: 'pick', first: null, need: 0, left: 0,
           needDone: false, leftDone: false, solved: false, wrong: 0, wrongTotal: 0,
           busy: false, peeks: 0, lidOpen: false, guided: false };
 
@@ -705,6 +752,7 @@
     boxEl.className = 'box sleeping' + (S.level === 2 ? ' closed' : '');
     boxEl.style.setProperty('--box', S.color);
     slotsEl.innerHTML = '<div class="slot"></div>'.repeat(10);
+    $('#boxFace').innerHTML = faceHTML(S.char && { ch: S.char.e, acc: S.char.acc });
   }
 
   function renderEq() {
@@ -976,7 +1024,8 @@
       await wait(250);
       boxEl.classList.remove('sleeping'); boxEl.classList.add('awake');
       sfx.wake(); sparkle(boxEl, 22);
-      say(`${iga(B())} 꽉 찼다! ${B()} 친구가 깨어났어요! 🎉`);
+      if (S.char) say(`${iga(B())} 꽉 찼다! ${iga(S.char.name)} 깨어났어요! 🎉<span class="hint">“${S.char.line}”</span>`);
+      else say(`${iga(B())} 꽉 찼다! ${B()} 친구가 깨어났어요! 🎉`);
       await wait(2300);
 
       S.step = 'left'; S.wrong = 0; S.busy = false;
@@ -1077,8 +1126,10 @@
     eqEl.innerHTML = `<div class="ta-big">${isRecord ? '🏆' : '⏰'} ${score}개</div>`;
     sparkle(eqEl, isRecord ? 34 : 16);
     if (score > 0) {
-      const name = pickOne(SKIN.names);
-      friends.push({ name, color: pickOne(SKIN.colors), fa: isRecord ? '🏆' : '', fb: '', a: 0, b: 0, lv: 5, ta: score, t: Date.now() });
+      const c = SKIN.chars ? pickOne(SKIN.chars) : null;
+      const name = c ? c.name : pickOne(SKIN.names);
+      friends.push({ name, color: pickOne(SKIN.colors), fa: isRecord ? '🏆' : '', fb: '', a: 0, b: 0, lv: 5, ta: score, t: Date.now(),
+                     ...(c ? { ch: c.e, acc: c.acc, cid: c.id } : {}) });
       save('fruitbox-friends', friends); updateFriendCount();
       setTimeout(() => toast(`${BI()} 새 친구 '${name}'${hasBatchim(name) ? '이' : '가'} 생겼어요!`), 1200);
     }
@@ -1180,7 +1231,7 @@
     const mini = pic() ? '' : `
       <div class="mini solo" style="background:${S.color}">
         <div class="fr">${ACCESSORY[S.level]}</div>
-        <div class="face"><div class="eye l"></div><div class="eye r"></div><div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div></div>
+        <div class="face">${faceHTML(S.char && { ch: S.char.e, acc: S.char.acc })}</div>
         <div class="nm">${name}</div>
       </div>`;
     qEl.innerHTML = `
@@ -1210,8 +1261,10 @@
 
   // ----- 친구 모음 -----
   function addFriend() {
-    const name = pickOne(SKIN.names);
-    friends.push({ name, color: S.color, fa: S.fa.e, fb: S.fb.e, a: S.a, b: S.b, lv: S.level, t: Date.now() });
+    const c = S.char;
+    const name = c ? c.name : pickOne(SKIN.names);
+    friends.push({ name, color: S.color, fa: S.fa.e, fb: S.fb.e, a: S.a, b: S.b, lv: S.level, t: Date.now(),
+                   ...(c ? { ch: c.e, acc: c.acc, cid: c.id } : {}) });
     save('fruitbox-friends', friends);
     updateFriendCount();
     toast(`${BI()} 새 친구 '${name}'${hasBatchim(name) ? '이' : '가'} 생겼어요!`);
@@ -1220,11 +1273,24 @@
   function updateFriendCount() { $('#friendCount').textContent = friends.length; }
   function renderFriends() {
     const g = $('#friendsGrid');
+    let dex = '';
+    if (SKIN.chars) {
+      const met = {};
+      friends.forEach(f => { if (f.cid) met[f.cid] = (met[f.cid] || 0) + 1; });
+      const n = SKIN.chars.filter(c => met[c.id]).length;
+      dex = `<div class="dex" style="grid-column:1/-1">
+        <div class="dex-title">📖 친구 도감 ${n} / ${SKIN.chars.length}</div>
+        <div class="dex-row">${SKIN.chars.map(c => met[c.id]
+          ? `<div class="dex-item"><span class="dex-e">${c.e}</span><span>${c.name}</span><small>×${met[c.id]}</small></div>`
+          : `<div class="dex-item unknown"><span class="dex-e">❓</span><span>???</span></div>`).join('')}</div>
+      </div>`;
+    }
+    if (!friends.length && dex) { g.innerHTML = dex + `<div class="empty" style="grid-column:1/-1">${eul(B())} 꽉 채워서 친구를 깨워봐요!</div>`; return; }
     if (!friends.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">아직 친구가 없어요.<br>${eul(B())} 꽉 채워서 친구를 깨워봐요!</div>`; return; }
-    g.innerHTML = friends.slice().reverse().map(f => `
+    g.innerHTML = dex + friends.slice().reverse().map(f => `
       <div class="mini" style="background:${f.color}">
         <div class="fr">${f.fa}${f.fb}${ACCESSORY[f.lv || 1]}</div>
-        <div class="face"><div class="eye l"></div><div class="eye r"></div><div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div></div>
+        <div class="face">${faceHTML(f)}</div>
         <div class="nm">${f.name}</div>
         <div class="q">${f.ta != null ? `1분에 ${f.ta}개` : `${f.a} + ${f.b} = ${f.a + f.b}`}</div>
       </div>`).join('');
