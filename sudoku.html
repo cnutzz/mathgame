@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef7ff">
+<title>꼬마 스도쿠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef7ff; --ink: #2f3a4a; --muted: #7f90a6; --card: #fff; --shadow: #d3e3f3;
+    --accent: #4a8fe7; --accent-dark: #2f6cbd; --ok: #2fa56b; --no: #e5484d;
+    --board: min(94vw, 50dvh, 540px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Jua', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    min-height: 100dvh; display: flex; flex-direction: column;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; word-break: keep-all;
+  }
+  button, a.btn { font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+  button:focus-visible, a.btn:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
+  header {
+    width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 12px 4px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  h1 { font-size: clamp(18px, 4vw, 28px); font-weight: 400; margin: 0; white-space: nowrap; }
+  .hud { display: flex; gap: 6px; }
+  .hud .btn {
+    border: 0; background: var(--card); border-radius: 999px; padding: 6px 11px;
+    font-size: 17px; line-height: 1.4; box-shadow: 0 3px 0 var(--shadow); white-space: nowrap;
+  }
+  main {
+    flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 4px 12px 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px;
+  }
+  #msg {
+    width: 100%; background: var(--card); border: 0; border-radius: 18px; padding: 8px 12px;
+    box-shadow: 0 4px 0 var(--shadow); text-align: center;
+    font-size: clamp(17px, 2.7dvh, 24px); line-height: 1.4; min-height: 3.6em;
+    display: grid; place-items: center;
+  }
+  #board {
+    width: var(--board); height: var(--board); display: grid;
+    background: var(--ink); border: 4px solid var(--ink); border-radius: 18px; overflow: hidden; gap: 2px;
+  }
+  .cell {
+    border: 0; padding: 0; background: #fff; display: grid; place-items: center; position: relative;
+    font-size: var(--sym); line-height: 1; min-width: 0; min-height: 0;
+  }
+  .cell.shade { background: #e4f1ff; }
+  .cell.bl { margin-left: 3px; } .cell.bt { margin-top: 3px; }
+  .cell.open::after { content: ''; width: 46%; height: 46%; border: 3px dashed #a9c3de; border-radius: 30%; }
+  .cell.zone { background: #fff6cf; }
+  .cell.sel { background: #ffe487; box-shadow: inset 0 0 0 4px #ff9f2e; }
+  .cell.clash { background: #ffd2d2; box-shadow: inset 0 0 0 4px var(--no); animation: shake .4s; }
+  .cell.new > span { animation: pop .35s; display: block; }
+  .cell.line { animation: line .8s; }
+  .n1 { color: #d63a3f; } .n2 { color: #b07a00; } .n3 { color: #8240bd; }
+  .n4 { color: #39812a; } .n5 { color: #d2560a; } .n6 { color: #2b62c9; }
+  #tiles { display: flex; justify-content: center; gap: min(2.2vw, 12px); }
+  .tile {
+    --t: min(14vw, 9dvh, 76px);
+    width: var(--t); height: var(--t); border: 0; border-radius: 18px; background: var(--card);
+    font-size: calc(var(--t) * .62); line-height: 1; padding: 0; box-shadow: 0 5px 0 var(--shadow);
+  }
+  #tiles.four .tile { --t: min(18vw, 10dvh, 84px); }
+  .tile:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--shadow); }
+  .tile:disabled { opacity: .25; cursor: default; }
+  .tile.glow { animation: glow .8s infinite; background: #fff6cf; }
+  #actions { display: flex; gap: 10px; justify-content: center; }
+  .act {
+    border: 0; border-radius: 999px; padding: 9px 20px; font-size: clamp(17px, 2.6dvh, 22px);
+    background: #fff1c2; box-shadow: 0 4px 0 #ecd58a;
+  }
+  .act.main { background: var(--accent-dark); color: #fff; box-shadow: 0 4px 0 #204f8d; }
+  .modal { position: fixed; inset: 0; background: rgba(35,50,70,.45); display: grid; place-items: center; padding: 14px; z-index: 20; }
+  .modal[hidden] { display: none; }
+  .sheet { background: var(--bg); border-radius: 24px; width: min(520px, 100%); max-height: 90dvh; overflow: auto; padding: 16px; }
+  .sheet h2 { font-weight: 400; font-size: 24px; margin: 0 0 10px; }
+  .opt {
+    width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 3px solid transparent;
+    background: var(--card); border-radius: 18px; padding: 9px 14px; margin-bottom: 8px; box-shadow: 0 3px 0 var(--shadow); font-size: 20px;
+  }
+  .opt small { display: block; color: #64748a; font-size: 15px; }
+  .opt .i { font-size: 28px; }
+  .opt[aria-pressed="true"] { border-color: var(--accent); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rule { display: flex; gap: 12px; align-items: center; font-size: 19px; line-height: 1.4; margin-bottom: 10px; }
+  .demo { flex: none; display: grid; grid-template-columns: repeat(4, 21px); gap: 2px; }
+  .demo i { height: 21px; background: #fff; border-radius: 4px; }
+  .demo i.on { background: #ffc94d; }
+  #stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stk { background: var(--card); border-radius: 16px; padding: 8px 2px; font-size: 34px; line-height: 1.2; }
+  .stk small { display: block; font-size: 14px; color: #64748a; }
+  .spark { position: fixed; pointer-events: none; font-size: 28px; z-index: 30; }
+  @media (max-width: 480px) { .wide { display: none; } .hud .btn { padding: 5px 9px; font-size: 16px; } }
+  @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes line { 40% { background: #b9f0cf; transform: scale(1.06); } }
+  @keyframes glow { 50% { transform: translateY(-6px); box-shadow: 0 0 0 5px #ff9f2e; } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="wide">🧩 꼬마 </span>스도쿠</h1>
+  <div class="hud">
+    <button class="btn" id="lvBtn">1단계</button>
+    <button class="btn" id="stBtn" aria-label="스티커 모음">🏅 <span id="stN">0</span></button>
+    <button class="btn" id="helpBtn" aria-label="놀이 방법">❓</button>
+    <button class="btn" id="sndBtn" aria-label="소리 켜기/끄기">🔊</button>
+    <a class="btn" href="index.html" aria-label="덧셈 게임으로 가기">🍱</a>
+  </div>
+</header>
+<main>
+  <button id="msg" aria-live="polite" title="누르면 다시 읽어줘요"></button>
+  <div id="board"></div>
+  <div id="tiles"></div>
+  <div id="actions"></div>
+</main>
+
+<div class="modal" id="lvModal" hidden><div class="sheet">
+  <h2>단계 고르기</h2><div id="lvList"></div>
+  <h2>무엇으로 할까?</h2><div class="pair" id="modeList"></div>
+  <button class="act" data-close>닫기</button>
+</div></div>
+<div class="modal" id="helpModal" hidden><div class="sheet">
+  <h2>놀이 방법</h2>
+  <div class="rule"><div class="demo" data-on="0,1,2,3"></div><div><b>가로줄</b>에 같은 것이 두 번 나오면 안 돼요.</div></div>
+  <div class="rule"><div class="demo" data-on="1,5,9,13"></div><div><b>세로줄</b>에도 같은 것이 두 번 나오면 안 돼요.</div></div>
+  <div class="rule"><div class="demo" data-on="0,1,4,5"></div><div>색깔이 같은 <b>네모 칸</b> 안에서도 마찬가지예요.</div></div>
+  <div class="rule">👆 빈칸을 누르고, 아래에서 알맞은 것을 골라요. 모르겠으면 💡 힌트!</div>
+  <button class="act main" data-close>시작할래요!</button>
+</div></div>
+<div class="modal" id="stModal" hidden><div class="sheet">
+  <h2>내 스티커</h2><div id="stickers"></div>
+  <div id="resetRow" style="margin:14px 0"></div>
+  <button class="act" data-close>닫기</button>
+</div></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // h x w: 네모 칸의 세로 x 가로, blanks: 빈칸 수
+  const LEVELS = [
+    { i: '🌱', name: '새싹', h: 2, w: 2, blanks: 4 },
+    { i: '🌼', name: '꽃',   h: 2, w: 2, blanks: 7 },
+    { i: '🌳', name: '나무', h: 2, w: 2, blanks: 10 },
+    { i: '⛰️', name: '언덕', h: 2, w: 3, blanks: 12 },
+    { i: '🚀', name: '우주', h: 2, w: 3, blanks: 18 },
+  ];
+  const FRUITS = [['🍎', '사과'], ['🍌', '바나나'], ['🍇', '포도'], ['🥝', '키위'], ['🍊', '귤'], ['🍉', '수박']];
+  const STICKERS = ['🐶', '🦊', '🐻', '🐯', '🦁', '🐵', '🦉', '🐢', '🐙', '🦋', '🐞', '🐳', '🦕', '🦄', '🐝', '🦔'];
+
+  let level = load('sudoku-level', 0); if (!LEVELS[level]) level = 0;
+  let mode = load('sudoku-mode', 'fruit') === 'num' ? 'num' : 'fruit';
+  let stickers = load('sudoku-stickers', []); if (!Array.isArray(stickers)) stickers = [];
+  let sound = load('fruitbox-sound', true);
+  let G = null; // 지금 문제
+
+  // ----- 말, 소리 -----
+  const batchim = v => mode === 'num' ? [1, 0, 1, 0, 0, 1][v - 1] : (FRUITS[v - 1][1].slice(-1).charCodeAt(0) - 0xAC00) % 28 > 0;
+  const name = v => mode === 'num' ? String(v) : FRUITS[v - 1].join(' ');
+  const jo = (v, a, b) => name(v) + (batchim(v) ? a : b);
+  const sym = v => mode === 'num' ? String(v) : FRUITS[v - 1][0];
+  let ac, last = '';
+  function tone(f, t0 = 0, d = .14) {
+    if (!sound) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02);
+    } catch (e) {}
+  }
+  function speak() {
+    if (!sound || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(last.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, ''));
+      u.lang = 'ko-KR'; u.rate = .95; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function say(t) { $('#msg').textContent = t; last = t; speak(); }
+
+  // ----- 문제 만들기 -----
+  function peersOf(n, h, w) {
+    return Array.from({ length: n * n }, (_, i) => {
+      const r = Math.floor(i / n), c = i % n, out = [];
+      for (let j = 0; j < n * n; j++) {
+        const R = Math.floor(j / n), C = j % n;
+        if (j !== i && (R === r || C === c || (Math.floor(R / h) === Math.floor(r / h) && Math.floor(C / w) === Math.floor(c / w)))) out.push(j);
+      }
+      return out;
+    });
+  }
+  const cands = (grid, peers, i, n) => {
+    const used = new Set(peers[i].map(p => grid[p]));
+    return Array.from({ length: n }, (_, k) => k + 1).filter(v => !used.has(v));
+  };
+  // "들어갈 수 있는 게 하나뿐인 칸"만 차례로 채워서 끝까지 풀리는지. 풀리면 답도 하나뿐이다.
+  function easySolvable(grid, peers, n) {
+    const g = grid.slice(); let moved = true;
+    while (moved) {
+      moved = false;
+      g.forEach((v, i) => { if (!v) { const c = cands(g, peers, i, n); if (c.length === 1) { g[i] = c[0]; moved = true; } } });
+    }
+    return g.every(Boolean);
+  }
+  function makePuzzle({ h, w, blanks }) {
+    const n = h * w, peers = peersOf(n, h, w);
+    const order = (groups, size) => shuffle([...Array(groups).keys()]).flatMap(g => shuffle([...Array(size).keys()]).map(x => g * size + x));
+    for (;;) {
+      const rows = order(w, h), cols = order(h, w), syms = shuffle([...Array(n).keys()].map(x => x + 1));
+      const sol = rows.flatMap(r => cols.map(c => syms[(w * (r % h) + Math.floor(r / h) + c) % n]));
+      const grid = sol.slice(); let left = blanks;
+      for (const i of shuffle([...grid.keys()])) {
+        if (!left) break;
+        const keep = grid[i]; grid[i] = 0;
+        if (easySolvable(grid, peers, n)) left--; else grid[i] = keep;
+      }
+      if (!left) return { n, h, w, peers, sol, grid };
+    }
+  }
+
+  // ----- 화면 -----
+  function newGame() {
+    G = { ...makePuzzle(LEVELS[level]), sel: -1, hint: 0, done: false };
+    G.given = G.grid.map(Boolean);
+    $('#lvBtn').textContent = `${LEVELS[level].i} ${level + 1}단계`;
+    drawBoard(); drawTiles(); drawActions();
+    say(`빈칸을 눌러 봐! 가로줄, 세로줄, 네모 칸에 ${mode === 'num' ? '숫자가' : '과일이'} 하나씩만 들어가요.`);
+  }
+  const cellEl = i => $('#board').children[i];
+  function drawBoard() {
+    const { n, h, w } = G, b = $('#board');
+    b.style.gridTemplate = `repeat(${n}, minmax(0, 1fr)) / repeat(${n}, minmax(0, 1fr))`;
+    b.style.setProperty('--sym', `calc(var(--board) / ${n} * .6)`);
+    b.innerHTML = '';
+    for (let i = 0; i < n * n; i++) {
+      const el = document.createElement('button');
+      el.addEventListener('click', () => select(i));
+      b.appendChild(el); paint(i);
+    }
+  }
+  function paint(i) {
+    const { n, h, w } = G, r = Math.floor(i / n), c = i % n, v = G.grid[i], el = cellEl(i);
+    const cls = ['cell'];
+    if ((Math.floor(r / h) + Math.floor(c / w)) % 2) cls.push('shade');
+    if (c && c % w === 0) cls.push('bl');
+    if (r && r % h === 0) cls.push('bt');
+    if (!v) cls.push('open');
+    if (G.sel >= 0 && G.peers[G.sel].includes(i)) cls.push('zone');
+    if (G.sel === i) cls.push('sel');
+    if (v && mode === 'num') cls.push('n' + v);
+    el.className = cls.join(' ');
+    el.innerHTML = v ? `<span>${sym(v)}</span>` : '';
+    el.setAttribute('aria-label', `${r + 1}번째 줄 ${c + 1}번째 칸, ${v ? name(v) : '빈칸'}`);
+  }
+  const paintAll = () => G.grid.forEach((_, i) => paint(i));
+  function drawTiles() {
+    const t = $('#tiles'); t.innerHTML = ''; t.className = G.n === 4 ? 'four' : '';
+    for (let v = 1; v <= G.n; v++) {
+      const b = document.createElement('button');
+      b.className = 'tile' + (mode === 'num' ? ' n' + v : ''); b.dataset.v = v;
+      b.textContent = sym(v); b.setAttribute('aria-label', name(v));
+      b.disabled = G.done || G.grid.filter(x => x === v).length === G.n; // 다 쓴 것은 흐리게
+      b.addEventListener('click', () => place(v));
+      t.appendChild(b);
+    }
+  }
+  function drawActions() {
+    const a = $('#actions'); a.innerHTML = '';
+    const add = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'act ' + cls; b.textContent = txt; b.addEventListener('click', fn); a.appendChild(b); };
+    if (G.done) {
+      add('다음 문제 ▶', 'main', newGame);
+      if (level < LEVELS.length - 1) add('더 어려운 단계', '', () => { level++; save('sudoku-level', level); newGame(); });
+    } else { add('💡 힌트', '', hint); add('🔄 새 문제', '', newGame); }
+  }
+
+  // ----- 놀이 -----
+  function select(i) {
+    if (G.done) return;
+    if (G.grid[i]) { say('여기는 벌써 채워졌어. 빈칸을 눌러 봐!'); return; }
+    G.sel = i; G.hint = 0; paintAll(); drawTiles(); tone(520);
+    say(mode === 'num' ? '노란 칸에 없는 숫자를 찾아봐!' : '노란 칸에 없는 과일을 찾아봐!');
+  }
+  function place(v) {
+    if (G.done) return;
+    if (G.sel < 0) { say('먼저 빈칸을 하나 눌러 줘!'); return; }
+    const i = G.sel;
+    if (v !== G.sol[i]) {
+      tone(300); tone(230, .12);
+      paintAll();
+      const clash = G.peers[i].filter(p => G.grid[p] === v);
+      if (clash.length) {
+        clash.forEach(p => cellEl(p).classList.add('clash'));
+        say(`앗, ${jo(v, '은', '는')} 여기 벌써 있어! 다른 걸 골라 볼까?`);
+      } else say('음~ 이 칸은 아직 헷갈리네. 💡 힌트를 누르면 쉬운 칸을 알려 줄게!');
+      return;
+    }
+    G.grid[i] = v; G.sel = -1; G.hint = 0;
+    paintAll(); drawTiles();
+    cellEl(i).classList.add('new');
+    tone(660); tone(880, .08);
+    const { n, h, w } = G, r = Math.floor(i / n), c = i % n;
+    const all = [...G.grid.keys()], R = x => Math.floor(x / n), C = x => x % n;
+    const units = [
+      all.filter(x => R(x) === r), all.filter(x => C(x) === c),
+      all.filter(x => Math.floor(R(x) / h) === Math.floor(r / h) && Math.floor(C(x) / w) === Math.floor(c / w)),
+    ].filter(u => u.every(x => G.grid[x]));
+    units.flat().forEach(x => cellEl(x).classList.add('line'));
+    if (G.grid.every(Boolean)) return win();
+    const left = G.grid.filter(x => !x).length;
+    say(units.length ? `와, 한 묶음 완성! 이제 ${left}칸 남았어.` : pick(['맞았어!', '잘했어!', '딩동댕!']) + ` ${left}칸 남았어.`);
+  }
+  // 첫 번째: 쉬운 칸을 골라 이유를 알려 줌, 두 번째: 답을 반짝
+  function hint() {
+    if (G.done) return;
+    const easy = i => !G.grid[i] && cands(G.grid, G.peers, i, G.n).length === 1;
+    if (G.sel >= 0 && easy(G.sel) && G.hint === 1) {
+      G.hint = 2; const v = G.sol[G.sel];
+      document.querySelector(`.tile[data-v="${v}"]`).classList.add('glow');
+      say(`없는 건 바로 ${jo(v, '이야', '야')}! 반짝이는 걸 눌러 봐.`);
+      return;
+    }
+    if (G.sel < 0 || !easy(G.sel)) G.sel = [...G.grid.keys()].find(easy);
+    G.hint = 1; paintAll(); drawTiles(); tone(520);
+    const seen = [...new Set(G.peers[G.sel].map(p => G.grid[p]).filter(Boolean))].sort();
+    say(`이 칸을 봐! 노란 칸에 ${seen.slice(0, -1).map(v => name(v) + ', ').join('')}${jo(seen[seen.length - 1], '이', '가')} 있어. 없는 건 뭘까?`);
+  }
+  function win() {
+    G.done = true;
+    const fresh = STICKERS.filter(s => !stickers.includes(s)), s = pick(fresh.length ? fresh : STICKERS);
+    stickers.push(s); save('sudoku-stickers', stickers); count();
+    drawTiles(); drawActions();
+    [523, 659, 784, 1047].forEach((f, k) => tone(f, .1 + k * .12, .25));
+    say(`🎉 다 채웠다! ${s} 스티커를 받았어요!`);
+    const b = $('#board').getBoundingClientRect();
+    for (let k = 0; k < 20; k++) {
+      const e = document.createElement('div'); e.className = 'spark'; e.textContent = k % 3 ? pick(['✨', '⭐', '🎉']) : s;
+      e.style.left = b.left + b.width / 2 + 'px'; e.style.top = b.top + b.height / 2 + 'px'; document.body.appendChild(e);
+      const a = Math.random() * 6.28, d = 80 + Math.random() * 130;
+      e.animate([{ transform: 'translate(-50%,-50%) scale(.4)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1.2)`, opacity: 0 }], { duration: 1200, easing: 'ease-out' }).onfinish = () => e.remove();
+    }
+  }
+
+  // ----- 창 -----
+  const count = () => $('#stN').textContent = stickers.length;
+  function drawLevels() {
+    const opt = (box, icon, title, sub, on, fn) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.setAttribute('aria-pressed', on);
+      b.innerHTML = `<span class="i">${icon}</span><span>${title}${sub ? `<small>${sub}</small>` : ''}</span>`;
+      b.addEventListener('click', () => { fn(); $('#lvModal').hidden = true; newGame(); }); box.appendChild(b);
+    };
+    const L = $('#lvList'), M = $('#modeList'); L.innerHTML = M.innerHTML = '';
+    LEVELS.forEach((l, k) => opt(L, l.i, `${k + 1}단계 · ${l.name}`, `${l.h * l.w}×${l.h * l.w}칸, 빈칸 ${l.blanks}개`, k === level, () => { level = k; save('sudoku-level', k); }));
+    opt(M, '🍎', '과일', '', mode === 'fruit', () => { mode = 'fruit'; save('sudoku-mode', mode); });
+    opt(M, '🔢', '숫자', '', mode === 'num', () => { mode = 'num'; save('sudoku-mode', mode); });
+  }
+  function drawStickers(ask) {
+    $('#stickers').innerHTML = STICKERS.map(s => { const k = stickers.filter(x => x === s).length; return `<div class="stk">${k ? s : '❔'}<small>${k ? '×' + k : '&nbsp;'}</small></div>`; }).join('');
+    const r = $('#resetRow'); r.innerHTML = ''; if (!stickers.length) return;
+    const add = (t, fn) => { const b = document.createElement('button'); b.className = 'act'; b.style.marginRight = '8px'; b.textContent = t; b.addEventListener('click', fn); r.appendChild(b); };
+    if (!ask) return add('🔄 처음부터 다시 모으기', () => drawStickers(true));
+    r.append('스티커를 모두 지울까요? ');
+    add('네, 지울래요', () => { stickers = []; save('sudoku-stickers', stickers); count(); drawStickers(); });
+    add('아니요', () => drawStickers());
+  }
+  $('#lvBtn').onclick = () => { drawLevels(); $('#lvModal').hidden = false; };
+  $('#stBtn').onclick = () => { drawStickers(); $('#stModal').hidden = false; };
+  $('#helpBtn').onclick = () => { $('#helpModal').hidden = false; };
+  $('#msg').onclick = speak;
+  const paintSnd = () => $('#sndBtn').textContent = sound ? '🔊' : '🔇';
+  $('#sndBtn').onclick = () => { sound = !sound; save('fruitbox-sound', sound); paintSnd(); if (!sound && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) m.hidden = true; }));
+  document.querySelectorAll('.demo').forEach(d => { const on = d.dataset.on.split(','); d.innerHTML = [...Array(16).keys()].map(i => `<i class="${on.includes(String(i)) ? 'on' : ''}"></i>`).join(''); });
+
+  count(); paintSnd(); newGame();
+  if (!load('sudoku-seen', false)) { $('#helpModal').hidden = false; save('sudoku-seen', true); }
+})();
+</script>
+</body>
+</html>

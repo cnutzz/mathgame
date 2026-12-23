@@ -48,8 +48,10 @@
     max-width: 1000px; margin: 0 auto; padding: 12px 16px 6px;
   }
   .title { font-size: clamp(20px, 4vw, 30px); }
-  .hud { display: flex; gap: 8px; }
-  .hud button {
+  .hud { display: flex; gap: 8px; flex: none; }
+  .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hudlink { text-decoration: none; }
+  .hud button, .hudlink {
     border: 0; background: var(--card); border-radius: 999px;
     padding: 8px 14px; font-size: 20px; box-shadow: 0 3px 0 var(--card-shadow);
   }
@@ -395,7 +397,8 @@
     body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
     header { padding: 6px 12px 2px; width: 100%; }
     .title { font-size: 18px; }
-    .hud button { padding: 5px 11px; font-size: 16px; }
+    .hud { gap: 6px; }
+    .hud button, .hudlink { padding: 5px 9px; font-size: 16px; }
     main { flex: 1; min-height: 0; width: 100%; padding: 4px 12px 10px; gap: 8px; }
 
     .eq { min-height: calc(var(--num) + min(76px, 9dvh)); padding: 8px 12px 6px; border-radius: 18px; }
@@ -465,6 +468,7 @@
 <header>
   <div class="title" id="title">🍱 과일 도시락<span class="long"> 친구들</span></div>
   <div class="hud">
+    <a class="hudlink" href="sudoku.html" aria-label="스도쿠 하러 가기">🧩</a>
     <button id="levelBtn" aria-label="단계 고르기">🍱 1단계</button>
     <button id="friendsBtn" aria-label="친구 모음"><span id="friendIcon">🍱</span> <span id="friendCount">0</span></button>
     <button id="soundBtn" aria-label="소리 켜기/끄기">🔊</button>
